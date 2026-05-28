@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, List, Tuple, Union, Dict
+from typing import Any, List, Union
 
 
 class DataProcessor(ABC):
@@ -21,7 +21,7 @@ class DataProcessor(ABC):
     # generará los datos procesados.
     def output(self) -> tuple[int, str]:
         if not self._data:
-            raise Exception("No data available") 
+            raise Exception("No data available")
         value = self._data.pop(0)
         key = self._count
         self._count += 1
@@ -36,7 +36,7 @@ class NumericProcessor(DataProcessor):
             return True
         # Caso 2: Es una lista
         if (isinstance(data, list)):
-            # Usamos una comprensión de lista con all() para revisar cada elemento
+            # Usamos una comprensión de lista con all() pararevisarcadaelemento
             return all(
                 isinstance(x, (int, float)) and not isinstance(x, bool)
                 for x in data
@@ -47,7 +47,7 @@ class NumericProcessor(DataProcessor):
     def ingest(self, data: Union[int, float, List[Union[int, float]]]) -> None:
         if not self.validate(data):
             raise ValueError("Improper numeric data")
-        
+
         if isinstance(data, (int, float)):
             self._data.append(str(data))
         else:
@@ -70,7 +70,7 @@ class TextProcessor(DataProcessor):
             raise ValueError("Improper text data")
 
         if isinstance(data, list):
-            self._data.extend(data)  # ¡Python hace el bucle por ti y aplana la lista!
+            self._data.extend(data)  # ¡Python hace elbucleportiyaplanalalista!
         else:
             self._data.append(data)  # Si es un solo string, lo añade normal
 
@@ -113,18 +113,18 @@ if __name__ == "__main__":
     n_processor = NumericProcessor()
     print(f"Trying to validate input '42': {n_processor.validate(42)}")
     print(f"Trying to validate input 'Hello': {n_processor.validate('Hello')}")
-    print(f"Test invalid ingestion of string 'foo' without prior validation:")
+    print("Test invalid ingestion of string 'foo' without prior validation:")
     try:
         n_processor.ingest('foo')
     except ValueError as e:
         print(f"Got exception: {e}")
-    l_num = [1, 2, 3, 4, 5]
+    l_num: list[int] = [1, 2, 3, 4, 5]
     print(f"Processin data: {l_num}")
     n_processor.ingest(l_num)
-    to_extract =l_num[:3]
+    to_extract = l_num[:3]
     print(f"EXTRACTING {len(to_extract)} values ...")
-    #leemos solo 3 elementos, osea q llamamos al metodo 3 veces (lo q mide)
-    for _ in range (len(to_extract)):
+    # leemos solo 3 elementos, osea q llamamos al metodo 3 veces (lo q mide)
+    for _ in range(len(to_extract)):
         key, value = n_processor.output()
         print(f"Numeric value: {key}: {value}")
     print()
@@ -149,6 +149,6 @@ if __name__ == "__main__":
     d_to_extract = d_list[:2]
     d_processor.ingest(d_to_extract)
     print(f"Extracting: {len(d_to_extract)} values ....")
-    for _ in range(len(d_to_extract) ):
+    for _ in range(len(d_to_extract)):
         key, value = d_processor.output()
         print(f"Log entry {key}: {value}")
