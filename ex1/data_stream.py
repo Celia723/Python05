@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, List
+from typing import Any, List, Tuple
 
 
 class DataProcessor(ABC):
@@ -17,7 +17,7 @@ class DataProcessor(ABC):
     def ingest(self, data: Any) -> None:
         pass
 
-    def output(self) -> tuple[int, str]:
+    def output(self) -> Tuple[int, str]:
         if not self._data:
             raise Exception("No data available")
         value = self._data.pop(0)
@@ -99,19 +99,19 @@ class LogProcessor(DataProcessor):
                 self._data.append(f"{nivel}:{mensaje}")
 
 
-class DataStream():
+class DataStream:
 
     def __init__(self) -> None:
-        self.processor_list: list[DataProcessor] = []
+        self.processor_list: List[DataProcessor] = []
         self.total_save: int = 0
 
-    def get_procesor_list(self) -> list[DataProcessor]:
+    def get_procesor_list(self) -> List[DataProcessor]:
         return self.processor_list
 
     def register_processor(self, proc: DataProcessor) -> None:
         self.processor_list.append(proc)
 
-    def process_stream(self, stream: list[Any]) -> None:
+    def process_stream(self, stream: List[Any]) -> None:
         for data in stream:
             validate = 0
             for processor in self.processor_list:
@@ -135,7 +135,9 @@ class DataStream():
 
         for i in self.processor_list:
             processor_name: str = i.__class__.__name__
-            name_with_space = processor_name.replace("Processor", " Processor")
+            name_with_space = processor_name.replace(
+                "Processor", " Processor"
+            )
             print(f"{name_with_space}: total {i._total} items processed, "
                   f"remaining {i._total - i._count} on processor")
 

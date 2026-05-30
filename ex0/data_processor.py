@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, List, Union
+from typing import Any, Dict, List, Tuple, Union
 
 
 class DataProcessor(ABC):
@@ -19,7 +19,7 @@ class DataProcessor(ABC):
         pass
 
     # generará los datos procesados.
-    def output(self) -> tuple[int, str]:
+    def output(self) -> Tuple[int, str]:
         if not self._data:
             raise Exception("No data available")
         value = self._data.pop(0)
@@ -35,14 +35,14 @@ class NumericProcessor(DataProcessor):
         if isinstance(data, (int, float)) and not isinstance(data, bool):
             return True
         # Caso 2: Es una lista
-        if (isinstance(data, list)):
+        if isinstance(data, list):
             # Usamos una comprensión de lista con all() pararevisarcadaelemento
             return all(
                 isinstance(x, (int, float)) and not isinstance(x, bool)
                 for x in data
             )
-            # Si no es ninguna de las dos cosas, no es válido
-            return False
+        # Si no es ninguna de las dos cosas, no es válido
+        return False
 
     def ingest(self, data: Union[int, float, List[Union[int, float]]]) -> None:
         if not self.validate(data):
@@ -57,15 +57,15 @@ class NumericProcessor(DataProcessor):
 class TextProcessor(DataProcessor):
 
     def validate(self, data: Any) -> bool:
-        if (isinstance(data, str)):
+        if isinstance(data, str):
             return True
-        if (isinstance(data, list)):
+        if isinstance(data, list):
             return all(
                 isinstance(s, str) for s in data
             )
         return False
 
-    def ingest(self, data: Union[str, list[str]]) -> None:
+    def ingest(self, data: Union[str, List[str]]) -> None:
         if not self.validate(data):
             raise ValueError("Improper text data")
 
@@ -87,10 +87,10 @@ class LogProcessor(DataProcessor):
                 isinstance(x, dict) and
                 all(isinstance(k, str) and isinstance(v, str)
                     for k, v in x.items()) for x in data
-                )
+            )
         return False
 
-    def ingest(self, data: Union[dict, list[dict]]) -> None:
+    def ingest(self, data: Union[Dict[Any, Any], List[Dict[Any, Any]]]) -> None:
 
         if self.validate(data):
             if isinstance(data, dict):
@@ -112,13 +112,14 @@ if __name__ == "__main__":
     print("Testing Numeric Processor...")
     n_processor = NumericProcessor()
     print(f"Trying to validate input '42': {n_processor.validate(42)}")
-    print(f"Trying to validate input 'Hello': {n_processor.validate('Hello')}")
+    print(f"Trying to validate input 'Hello': "
+          f"{n_processor.validate('Hello')}")
     print("Test invalid ingestion of string 'foo' without prior validation:")
     try:
         n_processor.ingest('foo')
     except ValueError as e:
         print(f"Got exception: {e}")
-    l_num: list[int] = [1, 2, 3, 4, 5]
+    l_num: List[int] = [1, 2, 3, 4, 5]
     print(f"Processin data: {l_num}")
     n_processor.ingest(l_num)
     to_extract = l_num[:3]
@@ -144,8 +145,10 @@ if __name__ == "__main__":
     print("Testing Log Processor...")
     d_processor = LogProcessor()
     print(f"Trying t validate input 'Hello' {d_processor.validate('Hello')}")
-    d_list = [{'log_level': 'NOTICE', 'log_message': 'Connection to server'},
-              {'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'}]
+    d_list = [
+        {'log_level': 'NOTICE', 'log_message': 'Connection to server'},
+        {'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'}
+    ]
     d_to_extract = d_list[:2]
     d_processor.ingest(d_to_extract)
     print(f"Extracting: {len(d_to_extract)} values ....")

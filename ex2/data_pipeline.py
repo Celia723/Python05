@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
-from typing import Any, List, Protocol
+from typing import Any, List, Protocol, Tuple
+
 
 class DataProcessor(ABC):
 
@@ -16,7 +17,7 @@ class DataProcessor(ABC):
     def ingest(self, data: Any) -> None:
         pass
 
-    def output(self) -> tuple[int, str]:
+    def output(self) -> Tuple[int, str]:
         if not self._data:
             raise Exception("No data available")
         value = self._data.pop(0)
@@ -95,37 +96,41 @@ class LogProcessor(DataProcessor):
             for x in data:
                 nivel = x.get("log_level", "UNKNOWN")
                 mensaje = x.get("log_message", "")
-                self._data.append(f"{nivel}:{mensaje}")
+                self._data.append(f"{nivel}: {mensaje}")
 
-class ExportPlugin (Protocol):
-    def process_output(self, data: list[tuple[int, str]])-> None:
+
+class ExportPlugin(Protocol):
+    def process_output(self, data: List[Tuple[int, str]]) -> None:
         pass
 
-class ExportCSV ():
-    def process_output(self, data: list[tuple[int, str]])-> None:
+
+class ExportCSV:
+    def process_output(self, data: List[Tuple[int, str]]) -> None:
+        print("CSV Output:")
         valores_limpios = [tupla[1] for tupla in data]
         csv_result = ','.join(valores_limpios)
         print(csv_result)
 
-class ExportJSON ():
-    def process_output(self, data: list[tuple[int, str]])-> None:
-        print("JSON Output: ")
-        valores_json = [f'item_{k} : "{v}"' for k,v in data]
+
+class ExportJSON:
+    def process_output(self, data: List[Tuple[int, str]]) -> None:
+        print("JSON Output:")
+        valores_json = [f'"item_{k}": "{v}"' for k, v in data]
         valores_unidos = ", ".join(valores_json)
-        print("{"+ valores_unidos + "}")
+        print("{" + valores_unidos + "}")
 
 
 class DataStream():
 
     def __init__(self) -> None:
-        self.processor_list: list[DataProcessor] = []
+        self.processor_list: List[DataProcessor] = []
         self.total_save: int = 0
 
     def register_processor(self, proc: DataProcessor) -> None:
         self.processor_list.append(proc)
 
-    def process_stream(self, stream: list[Any]) -> None:
-        if (self.processor_list is None and setream is None):
+    def process_stream(self, stream: List[Any]) -> None:
+        if self.processor_list is None or stream is None:
             print("No processor found, no data")
             return
         for data in stream:
@@ -151,27 +156,24 @@ class DataStream():
 
         for i in self.processor_list:
             processor_name: str = i.__class__.__name__
-            name_with_space = processor_name.replace("Processor", " Processor")
+            name_with_space = processor_name.replace(
+                "Processor", " Processor"
+            )
             print(f"{name_with_space}: total {i._total} items processed, "
                   f"remaining {i._total - i._count} on processor")
 
-    def output_pipeline(self, nb: int, pluguin: ExportPlugin)-> None:
-        if nb == 0:
+    def output_pipeline(self, nb: int, plugin: ExportPlugin) -> None:
+        if nb <= 0:
             return
-        elif nb > 0:
-            for proc in self.processor_list:
-                outpu_list = [] 
-                for x in range(nb):
-                    try:
-                        outpu_list.append(proc.output())
-                    except Exception:
-                        # Si ya no hay más datos, rompemos este bucle interno
-                        break
-                if outpu_list:
-                    pluguin.process_output(outpu_list)
-
-
-
+        for proc in self.processor_list:
+            output_list = []
+            for _ in range(nb):
+                try:
+                    output_list.append(proc.output())
+                except Exception:
+                    break
+            if output_list:
+                plugin.process_output(output_list)
 
 
 if __name__ == "__main__":
@@ -180,7 +182,7 @@ if __name__ == "__main__":
     print("Initialize Data Stream...")
     data_stream = DataStream()
     data_stream.print_processors_stats()
-    
+
     print()
 
     print("Registering Processor")
