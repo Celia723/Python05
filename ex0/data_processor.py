@@ -31,17 +31,12 @@ class DataProcessor(ABC):
 class NumericProcessor(DataProcessor):
 
     def validate(self, data: Any) -> bool:
-        # Caso 1: Es un número único (y descartamos bool)
         if isinstance(data, (int, float)) and not isinstance(data, bool):
             return True
-        # Caso 2: Es una lista
         if isinstance(data, list):
-            # Usamos una comprensión de lista con all() pararevisarcadaelemento
             return all(
                 isinstance(x, (int, float)) and not isinstance(x, bool)
-                for x in data
-            )
-        # Si no es ninguna de las dos cosas, no es válido
+                for x in data)
         return False
 
     def ingest(self, data: Union[int, float, List[Union[int, float]]]) -> None:
@@ -50,7 +45,7 @@ class NumericProcessor(DataProcessor):
 
         if isinstance(data, (int, float)):
             self._data.append(str(data))
-        else:
+        elif isinstance(data, list):
             self._data.extend(str(x) for x in data)
 
 
@@ -90,7 +85,8 @@ class LogProcessor(DataProcessor):
             )
         return False
 
-    def ingest(self, data: Union[Dict[Any, Any], List[Dict[Any, Any]]]) -> None:
+    def ingest(self, data: Union[Dict[Any, Any],
+                                 List[Dict[Any, Any]]]) -> None:
 
         if self.validate(data):
             if isinstance(data, dict):
@@ -119,12 +115,11 @@ if __name__ == "__main__":
         n_processor.ingest('foo')
     except ValueError as e:
         print(f"Got exception: {e}")
-    l_num: List[int] = [1, 2, 3, 4, 5]
+    l_num: List[Union[int, float]] = [1, 2, 3, 4, 5]
     print(f"Processin data: {l_num}")
     n_processor.ingest(l_num)
     to_extract = l_num[:3]
     print(f"EXTRACTING {len(to_extract)} values ...")
-    # leemos solo 3 elementos, osea q llamamos al metodo 3 veces (lo q mide)
     for _ in range(len(to_extract)):
         key, value = n_processor.output()
         print(f"Numeric value: {key}: {value}")
